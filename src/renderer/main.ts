@@ -30,11 +30,25 @@ function loadState(): BoardState {
   if (!stored) return createDefaultState();
 
   try {
-    const state = JSON.parse(stored) as BoardState;
-    if (!state.columns?.length) return createDefaultState();
-    state.columns = state.columns.slice(0, 3);
-    state.labels ??= [];
-    return state;
+    const storedState = JSON.parse(stored) as BoardState;
+    const names = ["To Do", "In Progress", "Completed"];
+
+    const columns = names.map((title, index) => {
+      const matching = storedState.columns?.find(
+        (column) => column.title === title,
+      );
+      const fallback = storedState.columns?.[index];
+      return {
+        id: matching?.id ?? fallback?.id ?? crypto.randomUUID(),
+        title,
+        cards: matching?.cards ?? fallback?.cards ?? [],
+      };
+    });
+
+    return {
+      columns,
+      labels: storedState.labels ?? [],
+    };
   } catch {
     return createDefaultState();
   }
@@ -95,7 +109,15 @@ function renderLabelMenu(card: Card): string {
       </div>
       <form class="new-label-form" data-card-id="${card.id}">
         <input class="new-label-name" name="name" placeholder="New label" aria-label="New label name" required />
-        <input class="new-label-color" name="color" type="color" value="#b8d45c" aria-label="New label color" />
+        <div class="new-label-palette" role="radiogroup" aria-label="New label color">
+          ${["#b8d45c", "#74b9ff", "#d6a64d", "#d58a94", "#a78bfa", "#d8ded7"]
+            .map(
+              (color, index) =>
+                `<button class="label-color-swatch${index === 0 ? " selected" : ""}" type="button" data-color="${color}" style="background:${color}" aria-label="Label color ${color}"></button>`,
+            )
+            .join("")}
+        </div>
+        <input type="hidden" name="color" value="#b8d45c" />
         <button type="submit" aria-label="Add label"><i data-lucide="plus"></i></button>
       </form>
     </div>
@@ -111,10 +133,6 @@ function render(): void {
           <span class="board-name">Project board</span>
         </div>
         <div class="toolbar" aria-label="Board commands">
-          <button class="icon-button" id="add-column-top" type="button" aria-label="Add column" title="${state.columns.length >= 3 ? "Maximum of three columns" : "Add column"}" ${state.columns.length >= 3 ? "disabled" : ""}>
-            <i data-lucide="columns-3"></i>
-          </button>
-          <span class="toolbar-divider" aria-hidden="true"></span>
           <button class="icon-button" id="reset-board" type="button" aria-label="Reset board" title="Reset board">
             <i data-lucide="rotate-ccw"></i>
           </button>
@@ -130,11 +148,8 @@ function render(): void {
                   <header class="column-header">
                     <div class="column-heading">
                       <span class="column-accent"></span>
-                      <input class="column-title" value="${escapeHtml(column.title)}" data-column-id="${column.id}" aria-label="Column title" />
+                      <h2 class="column-title">${escapeHtml(column.title)}</h2>
                     </div>
-                    <button class="icon-button column-menu-button delete-column" type="button" data-column-id="${column.id}" title="Delete column" aria-label="Delete ${escapeHtml(column.title)}">
-                      <i data-lucide="trash-2"></i>
-                    </button>
                   </header>
                   <div class="card-list" data-column-id="${column.id}">
                     ${column.cards
@@ -181,9 +196,6 @@ function render(): void {
               `,
             )
             .join("")}
-          <button class="add-column" type="button" ${state.columns.length >= 3 ? "disabled" : ""}>
-            <i data-lucide="plus"></i><span>${state.columns.length >= 3 ? "Three columns maximum" : "Add column"}</span>
-          </button>
         </div>
       </section>
 
@@ -206,9 +218,6 @@ function closeLabelMenu(): void {
 }
 
 function bindEvents(): void {
-  root.querySelector(".add-column")?.addEventListener("click", addColumn);
-  root.querySelector("#add-column-top")?.addEventListener("click", addColumn);
-
   root.querySelector("#reset-board")?.addEventListener("click", () => {
     if (window.confirm("Reset the board to its default columns?")) {
       Object.assign(state, createDefaultState());
@@ -217,34 +226,6 @@ function bindEvents(): void {
       render();
     }
   });
-
-  root.querySelectorAll<HTMLInputElement>(".column-title").forEach((input) => {
-    input.addEventListener("change", () => {
-      const column = state.columns.find(
-        (item) => item.id === input.dataset.columnId,
-      );
-      if (!column) return;
-      column.title = input.value.trim() || "Untitled";
-      save();
-      render();
-    });
-  });
-
-  root
-    .querySelectorAll<HTMLButtonElement>(".delete-column")
-    .forEach((button) => {
-      button.addEventListener("click", () => {
-        const column = state.columns.find(
-          (item) => item.id === button.dataset.columnId,
-        );
-        if (!column) return;
-        if (window.confirm(`Delete "${column.title}" and all of its cards?`)) {
-          state.columns = state.columns.filter((item) => item.id !== column.id);
-          save();
-          render();
-        }
-      });
-    });
 
   root.querySelectorAll<HTMLInputElement>(".card-title").forEach((input) => {
     input.addEventListener("change", () => {
@@ -365,6 +346,22 @@ function bindEvents(): void {
       });
     });
 
+  root
+    .querySelectorAll<HTMLButtonElement>(".label-color-swatch")
+    .forEach((button) => {
+      button.addEventListener("click", (event) => {
+        event.preventDefault();
+        const form = button.closest<HTMLFormElement>(".new-label-form");
+        if (!form) return;
+        form.querySelector<HTMLInputElement>("input[name='color']")!.value =
+          button.dataset.color ?? "#b8d45c";
+        form
+          .querySelectorAll<HTMLButtonElement>(".label-color-swatch")
+          .forEach((swatch) => swatch.classList.remove("selected"));
+        button.classList.add("selected");
+      });
+    });
+
   root.querySelectorAll<HTMLFormElement>(".new-label-form").forEach((form) => {
     form.addEventListener("submit", (event) => {
       event.preventDefault();
@@ -442,24 +439,6 @@ function bindEvents(): void {
       render();
     });
   });
-}
-
-function addColumn(): void {
-  if (state.columns.length >= 3) return;
-
-  const column: Column = {
-    id: crypto.randomUUID(),
-    title: "Untitled",
-    cards: [],
-  };
-  state.columns.push(column);
-  save();
-  render();
-  root
-    .querySelector<HTMLInputElement>(
-      `.column-title[data-column-id="${column.id}"]`,
-    )
-    ?.select();
 }
 
 function handleOutsideLabelClose(event: MouseEvent): void {
