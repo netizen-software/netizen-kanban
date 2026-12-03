@@ -388,13 +388,29 @@ textarea:focus-visible {
   overflow: auto;
 }
 
+.label-option-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30px;
+  align-items: center;
+  gap: 3px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+}
+
+.label-option-row:hover,
+.label-option-row.selected {
+  background: #252a27;
+  border-color: #364038;
+}
+
 .label-option {
   display: grid;
   grid-template-columns: 12px minmax(0, 1fr) 18px;
   align-items: center;
   gap: 8px;
+  width: 100%;
   min-height: 36px;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: 3px;
   color: #d8ded7;
   background: transparent;
@@ -402,10 +418,24 @@ textarea:focus-visible {
   padding: 4px 6px;
 }
 
-.label-option:hover,
-.label-option.selected {
-  background: #252a27;
-  border-color: #364038;
+.delete-label {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 3px;
+  color: #818a82;
+  background: transparent;
+}
+
+.delete-label:hover {
+  color: #e7efe4;
+  background: #303632;
+}
+
+.delete-label svg {
+  width: 14px;
+  height: 14px;
 }
 
 .label-swatch {
@@ -456,6 +486,16 @@ textarea:focus-visible {
 .new-label-color {
   width: 36px;
   padding: 4px;
+  accent-color: #b8d45c;
+}
+
+.new-label-color::-webkit-color-swatch-wrapper {
+  padding: 2px;
+}
+
+.new-label-color::-webkit-color-swatch {
+  border: 1px solid #4d5a48;
+  border-radius: 2px;
 }
 
 .new-label-form button {
@@ -482,6 +522,24 @@ textarea:focus-visible {
   justify-content: center;
   border: 1px dashed #39423b;
   background: rgb(17 19 17 / 55%);
+}
+
+.icon-button:disabled,
+.add-column:disabled {
+  cursor: default;
+  opacity: 0.42;
+}
+
+.icon-button:disabled:hover {
+  color: #b8c0b8;
+  background: transparent;
+  border-color: transparent;
+}
+
+.add-column:disabled:hover {
+  color: #aeb7af;
+  background: rgb(17 19 17 / 55%);
+  border-color: #39423b;
 }
 
 .statusbar {

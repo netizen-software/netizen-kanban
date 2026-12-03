@@ -32,6 +32,8 @@ function loadState(): BoardState {
   try {
     const state = JSON.parse(stored) as BoardState;
     if (!state.columns?.length) return createDefaultState();
+    state.columns = state.columns.slice(0, 3);
+    state.labels ??= [];
     return state;
   } catch {
     return createDefaultState();
@@ -77,11 +79,16 @@ function renderLabelMenu(card: Card): string {
         ${state.labels
           .map(
             (label) => `
-              <button class="label-option${card.labelIds.includes(label.id) ? " selected" : ""}" type="button" data-card-id="${card.id}" data-label-id="${label.id}">
-                <span class="label-swatch" style="background:${label.color}"></span>
-                <span class="label-name">${escapeHtml(label.name)}</span>
-                <i data-lucide="${card.labelIds.includes(label.id) ? "check" : "plus"}" class="label-check"></i>
-              </button>
+              <div class="label-option-row${card.labelIds.includes(label.id) ? " selected" : ""}">
+                <button class="label-option" type="button" data-card-id="${card.id}" data-label-id="${label.id}">
+                  <span class="label-swatch" style="background:${label.color}"></span>
+                  <span class="label-name">${escapeHtml(label.name)}</span>
+                  <i data-lucide="${card.labelIds.includes(label.id) ? "check" : "plus"}" class="label-check"></i>
+                </button>
+                <button class="delete-label" type="button" data-label-id="${label.id}" aria-label="Delete ${escapeHtml(label.name)} label" title="Delete label">
+                  <i data-lucide="trash-2"></i>
+                </button>
+              </div>
             `,
           )
           .join("")}
@@ -104,7 +111,7 @@ function render(): void {
           <span class="board-name">Project board</span>
         </div>
         <div class="toolbar" aria-label="Board commands">
-          <button class="icon-button" id="add-column-top" type="button" aria-label="Add column" title="Add column">
+          <button class="icon-button" id="add-column-top" type="button" aria-label="Add column" title="${state.columns.length >= 3 ? "Maximum of three columns" : "Add column"}" ${state.columns.length >= 3 ? "disabled" : ""}>
             <i data-lucide="columns-3"></i>
           </button>
           <span class="toolbar-divider" aria-hidden="true"></span>
@@ -141,8 +148,8 @@ function render(): void {
                           );
 
                         return `
-                          <article class="card" draggable="true" data-card-id="${card.id}">
-                            <div class="drag-grip" title="Drag card"><i data-lucide="grip-vertical"></i></div>
+                          <article class="card" data-card-id="${card.id}">
+                            <div class="drag-grip" draggable="true" data-card-id="${card.id}" title="Drag card"><i data-lucide="grip-vertical"></i></div>
                             <input class="card-title" value="${escapeHtml(card.title)}" data-card-id="${card.id}" aria-label="Card title" />
                             <textarea class="card-description" data-card-id="${card.id}" aria-label="Card description" rows="3" placeholder="Add a description">${escapeHtml(card.description)}</textarea>
                             <div class="card-labels">
@@ -174,8 +181,8 @@ function render(): void {
               `,
             )
             .join("")}
-          <button class="add-column" type="button">
-            <i data-lucide="plus"></i><span>Add column</span>
+          <button class="add-column" type="button" ${state.columns.length >= 3 ? "disabled" : ""}>
+            <i data-lucide="plus"></i><span>${state.columns.length >= 3 ? "Three columns maximum" : "Add column"}</span>
           </button>
         </div>
       </section>
@@ -335,6 +342,29 @@ function bindEvents(): void {
       });
     });
 
+  root
+    .querySelectorAll<HTMLButtonElement>(".delete-label")
+    .forEach((button) => {
+      button.addEventListener("click", (event) => {
+        event.stopPropagation();
+        const labelId = button.dataset.labelId;
+        if (!labelId) return;
+
+        const label = state.labels.find((item) => item.id === labelId);
+        if (!label) return;
+        if (!window.confirm(`Delete the "${label.name}" label?`)) return;
+
+        state.labels = state.labels.filter((item) => item.id !== labelId);
+        state.columns.forEach((column) => {
+          column.cards.forEach((card) => {
+            card.labelIds = card.labelIds.filter((id) => id !== labelId);
+          });
+        });
+        save();
+        render();
+      });
+    });
+
   root.querySelectorAll<HTMLFormElement>(".new-label-form").forEach((form) => {
     form.addEventListener("submit", (event) => {
       event.preventDefault();
@@ -358,17 +388,19 @@ function bindEvents(): void {
     });
   });
 
-  root.querySelectorAll<HTMLElement>(".card").forEach((cardElement) => {
-    cardElement.addEventListener("dragstart", (event) => {
-      const cardId = cardElement.dataset.cardId;
+  root.querySelectorAll<HTMLElement>(".drag-grip").forEach((gripElement) => {
+    gripElement.addEventListener("dragstart", (event) => {
+      const cardId = gripElement.dataset.cardId;
       if (!cardId) return;
       event.dataTransfer?.setData("text/plain", cardId);
       if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
-      cardElement.classList.add("dragging");
+      gripElement.closest<HTMLElement>(".card")?.classList.add("dragging");
     });
 
-    cardElement.addEventListener("dragend", () => {
-      cardElement.classList.remove("dragging");
+    gripElement.addEventListener("dragend", () => {
+      root
+        .querySelectorAll(".card")
+        .forEach((card) => card.classList.remove("dragging"));
       root
         .querySelectorAll(".column")
         .forEach((column) => column.classList.remove("drag-over"));
@@ -413,6 +445,8 @@ function bindEvents(): void {
 }
 
 function addColumn(): void {
+  if (state.columns.length >= 3) return;
+
   const column: Column = {
     id: crypto.randomUUID(),
     title: "Untitled",
