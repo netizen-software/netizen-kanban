@@ -45,5 +45,8 @@
       "category": "Office",
       "artifactName": "${productName}-${version}-${arch}.${ext}"
     }
+  },
+  "dependencies": {
+    "lucide": "^1.87.0"
   }
 }

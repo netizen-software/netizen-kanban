@@ -1,6 +1,7 @@
 import "./style/theme.css";
 import "./style/app.css";
 
+import { createIcons, icons } from "lucide";
 import type { BoardState, Card, CardLabel, Column } from "../shared/types";
 
 const app = document.querySelector<HTMLDivElement>("#app");
@@ -26,17 +27,11 @@ function createDefaultState(): BoardState {
 function loadState(): BoardState {
   const stored = localStorage.getItem(storageKey);
 
-  if (!stored) {
-    return createDefaultState();
-  }
+  if (!stored) return createDefaultState();
 
   try {
     const state = JSON.parse(stored) as BoardState;
-
-    if (!state.columns?.length) {
-      return createDefaultState();
-    }
-
+    if (!state.columns?.length) return createDefaultState();
     return state;
   } catch {
     return createDefaultState();
@@ -59,86 +54,33 @@ function escapeHtml(value: string): string {
 function findCard(cardId: string): { column: Column; card: Card } | undefined {
   for (const column of state.columns) {
     const card = column.cards.find((item) => item.id === cardId);
-
-    if (card) {
-      return { column, card };
-    }
+    if (card) return { column, card };
   }
-
   return undefined;
 }
 
-function render(): void {
-  root.innerHTML = `
-    <main class="board-shell">
-      <header class="app-header">
-        <h1>Netizen Kanban Board</h1>
-      </header>
-      <section class="board" aria-label="Kanban board">
-        ${state.columns
-          .map(
-            (column) => `
-              <article class="column" data-column-id="${column.id}">
-                <header class="column-header">
-                  <input class="column-title" value="${escapeHtml(column.title)}" data-column-id="${column.id}" aria-label="Column title" />
-                  <button class="icon-button delete-column" type="button" data-column-id="${column.id}" title="Delete column" aria-label="Delete ${escapeHtml(column.title)}">×</button>
-                </header>
-                <div class="card-list" data-column-id="${column.id}">
-                  ${column.cards
-                    .map((card) => {
-                      const labels = card.labelIds
-                        .map((id) =>
-                          state.labels.find((label) => label.id === id),
-                        )
-                        .filter((label): label is CardLabel => Boolean(label));
-
-                      return `
-                        <article class="card" draggable="true" data-card-id="${card.id}">
-                          <input class="card-title" value="${escapeHtml(card.title)}" data-card-id="${card.id}" aria-label="Card title" />
-                          <textarea class="card-description" data-card-id="${card.id}" aria-label="Card description" rows="3">${escapeHtml(card.description)}</textarea>
-                          <div class="card-labels">
-                            ${labels
-                              .map(
-                                (label) =>
-                                  `<button class="card-label" type="button" data-label-id="${label.id}" data-card-id="${card.id}" style="background:${label.color}" title="Manage ${escapeHtml(label.name)} label">${escapeHtml(label.name)}</button>`,
-                              )
-                              .join("")}
-                          </div>
-                          <div class="card-actions">
-                            <button class="label-button" type="button" data-card-id="${card.id}" aria-expanded="${openLabelCardId === card.id}">Labels</button>
-                            <button class="delete-card" type="button" data-card-id="${card.id}" title="Delete card" aria-label="Delete ${escapeHtml(card.title)}">×</button>
-                          </div>
-                          ${openLabelCardId === card.id ? renderLabelMenu(card) : ""}
-                        </article>
-                      `;
-                    })
-                    .join("")}
-                </div>
-                <button class="add-card" type="button" data-column-id="${column.id}">+ Add card</button>
-              </article>
-            `,
-          )
-          .join("")}
-        <button class="add-column" type="button">+ Add column</button>
-      </section>
-    </main>
-  `;
-
-  bindEvents();
+function cardCount(): number {
+  return state.columns.reduce(
+    (count, column) => count + column.cards.length,
+    0,
+  );
 }
 
 function renderLabelMenu(card: Card): string {
   return `
-    <div class="label-menu">
-      <div class="label-menu-title">Labels</div>
+    <div class="label-menu" role="dialog" aria-label="Card labels">
+      <div class="label-menu-header">
+        <span>Labels</span>
+        <button class="menu-close" type="button" aria-label="Close labels"><i data-lucide="x"></i></button>
+      </div>
       <div class="label-options">
         ${state.labels
           .map(
             (label) => `
               <button class="label-option${card.labelIds.includes(label.id) ? " selected" : ""}" type="button" data-card-id="${card.id}" data-label-id="${label.id}">
                 <span class="label-swatch" style="background:${label.color}"></span>
-                <span>${escapeHtml(label.name)}</span>
-                <span class="label-check">${card.labelIds.includes(label.id) ? "✓" : ""}</span>
+                <span class="label-name">${escapeHtml(label.name)}</span>
+                <i data-lucide="${card.labelIds.includes(label.id) ? "check" : "plus"}" class="label-check"></i>
               </button>
             `,
           )
@@ -146,25 +88,138 @@ function renderLabelMenu(card: Card): string {
       </div>
       <form class="new-label-form" data-card-id="${card.id}">
         <input class="new-label-name" name="name" placeholder="New label" aria-label="New label name" required />
-        <input class="new-label-color" name="color" type="color" value="#8ab4f8" aria-label="New label color" />
-        <button type="submit">Add</button>
+        <input class="new-label-color" name="color" type="color" value="#b8d45c" aria-label="New label color" />
+        <button type="submit" aria-label="Add label"><i data-lucide="plus"></i></button>
       </form>
     </div>
   `;
 }
 
+function render(): void {
+  root.innerHTML = `
+    <main class="app-shell">
+      <header class="topbar">
+        <div class="identity">
+          <span class="brand">NETIZEN KANBAN</span>
+          <span class="board-name">Project board</span>
+        </div>
+        <div class="toolbar" aria-label="Board commands">
+          <button class="icon-button" id="add-column-top" type="button" aria-label="Add column" title="Add column">
+            <i data-lucide="columns-3"></i>
+          </button>
+          <span class="toolbar-divider" aria-hidden="true"></span>
+          <button class="icon-button" id="reset-board" type="button" aria-label="Reset board" title="Reset board">
+            <i data-lucide="rotate-ccw"></i>
+          </button>
+        </div>
+      </header>
+
+      <section class="board-workspace">
+        <div class="board" aria-label="Kanban board">
+          ${state.columns
+            .map(
+              (column) => `
+                <article class="column" data-column-id="${column.id}">
+                  <header class="column-header">
+                    <div class="column-heading">
+                      <span class="column-accent"></span>
+                      <input class="column-title" value="${escapeHtml(column.title)}" data-column-id="${column.id}" aria-label="Column title" />
+                    </div>
+                    <button class="icon-button column-menu-button delete-column" type="button" data-column-id="${column.id}" title="Delete column" aria-label="Delete ${escapeHtml(column.title)}">
+                      <i data-lucide="trash-2"></i>
+                    </button>
+                  </header>
+                  <div class="card-list" data-column-id="${column.id}">
+                    ${column.cards
+                      .map((card) => {
+                        const labels = card.labelIds
+                          .map((id) =>
+                            state.labels.find((label) => label.id === id),
+                          )
+                          .filter((label): label is CardLabel =>
+                            Boolean(label),
+                          );
+
+                        return `
+                          <article class="card" draggable="true" data-card-id="${card.id}">
+                            <div class="drag-grip" title="Drag card"><i data-lucide="grip-vertical"></i></div>
+                            <input class="card-title" value="${escapeHtml(card.title)}" data-card-id="${card.id}" aria-label="Card title" />
+                            <textarea class="card-description" data-card-id="${card.id}" aria-label="Card description" rows="3" placeholder="Add a description">${escapeHtml(card.description)}</textarea>
+                            <div class="card-labels">
+                              ${labels
+                                .map(
+                                  (label) =>
+                                    `<button class="card-label" type="button" data-card-id="${card.id}" style="background:${label.color}" title="Manage ${escapeHtml(label.name)} label">${escapeHtml(label.name)}</button>`,
+                                )
+                                .join("")}
+                            </div>
+                            <div class="card-actions">
+                              <button class="label-button" type="button" data-card-id="${card.id}" aria-expanded="${openLabelCardId === card.id}" title="Manage labels">
+                                <i data-lucide="tag"></i><span>Labels</span>
+                              </button>
+                              <button class="icon-button delete-card" type="button" data-card-id="${card.id}" title="Delete card" aria-label="Delete ${escapeHtml(card.title)}">
+                                <i data-lucide="trash-2"></i>
+                              </button>
+                            </div>
+                            ${openLabelCardId === card.id ? renderLabelMenu(card) : ""}
+                          </article>
+                        `;
+                      })
+                      .join("")}
+                  </div>
+                  <button class="add-card" type="button" data-column-id="${column.id}">
+                    <i data-lucide="plus"></i><span>Add card</span>
+                  </button>
+                </article>
+              `,
+            )
+            .join("")}
+          <button class="add-column" type="button">
+            <i data-lucide="plus"></i><span>Add column</span>
+          </button>
+        </div>
+      </section>
+
+      <footer class="statusbar">
+        <span>${state.columns.length} columns · ${cardCount()} cards · ${state.labels.length} labels</span>
+        <span>LOCAL BOARD</span>
+      </footer>
+    </main>
+  `;
+
+  createIcons({ icons });
+  bindEvents();
+}
+
+function closeLabelMenu(): void {
+  if (openLabelCardId !== null) {
+    openLabelCardId = null;
+    render();
+  }
+}
+
 function bindEvents(): void {
+  root.querySelector(".add-column")?.addEventListener("click", addColumn);
+  root.querySelector("#add-column-top")?.addEventListener("click", addColumn);
+
+  root.querySelector("#reset-board")?.addEventListener("click", () => {
+    if (window.confirm("Reset the board to its default columns?")) {
+      Object.assign(state, createDefaultState());
+      openLabelCardId = null;
+      save();
+      render();
+    }
+  });
+
   root.querySelectorAll<HTMLInputElement>(".column-title").forEach((input) => {
     input.addEventListener("change", () => {
       const column = state.columns.find(
         (item) => item.id === input.dataset.columnId,
       );
-
-      if (column) {
-        column.title = input.value.trim() || "Untitled";
-        save();
-        render();
-      }
+      if (!column) return;
+      column.title = input.value.trim() || "Untitled";
+      save();
+      render();
     });
   });
 
@@ -172,39 +227,25 @@ function bindEvents(): void {
     .querySelectorAll<HTMLButtonElement>(".delete-column")
     .forEach((button) => {
       button.addEventListener("click", () => {
-        state.columns = state.columns.filter(
-          (column) => column.id !== button.dataset.columnId,
+        const column = state.columns.find(
+          (item) => item.id === button.dataset.columnId,
         );
-        save();
-        render();
+        if (!column) return;
+        if (window.confirm(`Delete "${column.title}" and all of its cards?`)) {
+          state.columns = state.columns.filter((item) => item.id !== column.id);
+          save();
+          render();
+        }
       });
     });
-
-  root.querySelector(".add-column")?.addEventListener("click", () => {
-    const column: Column = {
-      id: crypto.randomUUID(),
-      title: "Untitled",
-      cards: [],
-    };
-    state.columns.push(column);
-    save();
-    render();
-
-    const input = root.querySelector<HTMLInputElement>(
-      `.column-title[data-column-id="${column.id}"]`,
-    );
-    input?.select();
-  });
 
   root.querySelectorAll<HTMLInputElement>(".card-title").forEach((input) => {
     input.addEventListener("change", () => {
       const found = findCard(input.dataset.cardId ?? "");
-
-      if (found) {
-        found.card.title = input.value.trim() || "Untitled";
-        save();
-        render();
-      }
+      if (!found) return;
+      found.card.title = input.value.trim() || "Untitled";
+      save();
+      render();
     });
   });
 
@@ -213,7 +254,6 @@ function bindEvents(): void {
     .forEach((textarea) => {
       textarea.addEventListener("change", () => {
         const found = findCard(textarea.dataset.cardId ?? "");
-
         if (found) {
           found.card.description = textarea.value;
           save();
@@ -221,50 +261,45 @@ function bindEvents(): void {
       });
     });
 
-  root.querySelectorAll<HTMLButtonElement>(".delete-card").forEach((button) => {
-    button.addEventListener("click", () => {
-      const found = findCard(button.dataset.cardId ?? "");
-
-      if (found) {
-        found.column.cards = found.column.cards.filter(
-          (card) => card.id !== found.card.id,
-        );
-        if (openLabelCardId === found.card.id) {
-          openLabelCardId = null;
-        }
-        save();
-        render();
-      }
-    });
-  });
-
   root.querySelectorAll<HTMLButtonElement>(".add-card").forEach((button) => {
     button.addEventListener("click", () => {
       const column = state.columns.find(
         (item) => item.id === button.dataset.columnId,
       );
+      if (!column) return;
 
-      if (column) {
-        const card: Card = {
-          id: crypto.randomUUID(),
-          title: "Untitled",
-          description: "",
-          labelIds: [],
-        };
-        column.cards.push(card);
-        save();
-        render();
-
-        const input = root.querySelector<HTMLInputElement>(
+      const card: Card = {
+        id: crypto.randomUUID(),
+        title: "Untitled",
+        description: "",
+        labelIds: [],
+      };
+      column.cards.push(card);
+      save();
+      render();
+      root
+        .querySelector<HTMLInputElement>(
           `.card-title[data-card-id="${card.id}"]`,
-        );
-        input?.select();
-      }
+        )
+        ?.select();
+    });
+  });
+
+  root.querySelectorAll<HTMLButtonElement>(".delete-card").forEach((button) => {
+    button.addEventListener("click", () => {
+      const found = findCard(button.dataset.cardId ?? "");
+      if (!found) return;
+      found.column.cards = found.column.cards.filter(
+        (card) => card.id !== found.card.id,
+      );
+      if (openLabelCardId === found.card.id) openLabelCardId = null;
+      save();
+      render();
     });
   });
 
   root
-    .querySelectorAll<HTMLButtonElement>(".label-button")
+    .querySelectorAll<HTMLButtonElement>(".label-button, .card-label")
     .forEach((button) => {
       button.addEventListener("click", (event) => {
         event.stopPropagation();
@@ -276,11 +311,10 @@ function bindEvents(): void {
       });
     });
 
-  root.querySelectorAll<HTMLButtonElement>(".card-label").forEach((button) => {
+  root.querySelectorAll<HTMLButtonElement>(".menu-close").forEach((button) => {
     button.addEventListener("click", (event) => {
       event.stopPropagation();
-      openLabelCardId = button.dataset.cardId ?? null;
-      render();
+      closeLabelMenu();
     });
   });
 
@@ -290,14 +324,14 @@ function bindEvents(): void {
       button.addEventListener("click", () => {
         const found = findCard(button.dataset.cardId ?? "");
         const labelId = button.dataset.labelId;
+        if (!found || !labelId) return;
 
-        if (found && labelId) {
-          found.card.labelIds = found.card.labelIds.includes(labelId)
-            ? found.card.labelIds.filter((id) => id !== labelId)
-            : [...found.card.labelIds, labelId];
-          save();
-          render();
-        }
+        found.card.labelIds = found.card.labelIds.includes(labelId)
+          ? found.card.labelIds.filter((id) => id !== labelId)
+          : [...found.card.labelIds, labelId];
+        openLabelCardId = found.card.id;
+        save();
+        render();
       });
     });
 
@@ -306,23 +340,19 @@ function bindEvents(): void {
       event.preventDefault();
       const data = new FormData(form);
       const name = String(data.get("name") ?? "").trim();
-
-      if (!name) {
-        return;
-      }
+      if (!name) return;
 
       const label: CardLabel = {
         id: crypto.randomUUID(),
         name,
-        color: String(data.get("color") ?? "#8ab4f8"),
+        color: String(data.get("color") ?? "#b8d45c"),
       };
       state.labels.push(label);
 
       const found = findCard(form.dataset.cardId ?? "");
-      if (found && !found.card.labelIds.includes(label.id)) {
+      if (found && !found.card.labelIds.includes(label.id))
         found.card.labelIds.push(label.id);
-      }
-
+      openLabelCardId = found?.card.id ?? null;
       save();
       render();
     });
@@ -331,11 +361,10 @@ function bindEvents(): void {
   root.querySelectorAll<HTMLElement>(".card").forEach((cardElement) => {
     cardElement.addEventListener("dragstart", (event) => {
       const cardId = cardElement.dataset.cardId;
-      if (cardId) {
-        event.dataTransfer?.setData("text/plain", cardId);
-        event.dataTransfer!.effectAllowed = "move";
-        cardElement.classList.add("dragging");
-      }
+      if (!cardId) return;
+      event.dataTransfer?.setData("text/plain", cardId);
+      if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
+      cardElement.classList.add("dragging");
     });
 
     cardElement.addEventListener("dragend", () => {
@@ -352,10 +381,7 @@ function bindEvents(): void {
     columnElement.addEventListener("dragover", (event) => {
       event.preventDefault();
       columnElement.classList.add("drag-over");
-
-      if (event.dataTransfer) {
-        event.dataTransfer.dropEffect = "move";
-      }
+      if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
     });
 
     columnElement.addEventListener("dragleave", (event) => {
@@ -368,26 +394,56 @@ function bindEvents(): void {
       event.preventDefault();
       columnElement.classList.remove("drag-over");
       const cardId = event.dataTransfer?.getData("text/plain");
-
-      if (!cardId || !columnId) {
-        return;
-      }
+      if (!cardId || !columnId) return;
 
       const found = findCard(cardId);
       const destination = state.columns.find(
         (column) => column.id === columnId,
       );
+      if (!found || !destination || found.column.id === destination.id) return;
 
-      if (found && destination && found.column.id !== destination.id) {
-        found.column.cards = found.column.cards.filter(
-          (card) => card.id !== cardId,
-        );
-        destination.cards.push(found.card);
-        save();
-        render();
-      }
+      found.column.cards = found.column.cards.filter(
+        (card) => card.id !== cardId,
+      );
+      destination.cards.push(found.card);
+      save();
+      render();
     });
   });
 }
+
+function addColumn(): void {
+  const column: Column = {
+    id: crypto.randomUUID(),
+    title: "Untitled",
+    cards: [],
+  };
+  state.columns.push(column);
+  save();
+  render();
+  root
+    .querySelector<HTMLInputElement>(
+      `.column-title[data-column-id="${column.id}"]`,
+    )
+    ?.select();
+}
+
+function handleOutsideLabelClose(event: MouseEvent): void {
+  if (openLabelCardId === null) return;
+  const target = event.target;
+  if (
+    target instanceof Element &&
+    target.closest(".label-menu, .label-button, .card-label")
+  )
+    return;
+  closeLabelMenu();
+}
+
+document.addEventListener("click", handleOutsideLabelClose);
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeLabelMenu();
+});
+
+document.addEventListener("contextmenu", (event) => event.preventDefault());
 
 render();
