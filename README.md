@@ -2,6 +2,9 @@
 
 A minimal dark Kanban project manager for Linux, built with Electron and TypeScript.
 
+<img width="665" alt="netizen-kanban" src="https://github.com/user-attachments/assets/14aae728-f281-4ac2-96bc-14939539028d" />
+
+
 ## Features
 
 - Organizes work into columns.
