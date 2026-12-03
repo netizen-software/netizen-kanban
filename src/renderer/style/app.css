@@ -11,6 +11,18 @@ body {
   background: #171717;
 }
 
+button,
+input,
+textarea,
+select {
+  border: 0;
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
 .board-shell {
   display: grid;
   grid-template-rows: 56px minmax(0, 1fr);
@@ -30,4 +42,261 @@ body {
   margin: 0;
   font-size: 16px;
   font-weight: 600;
+}
+
+.board {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 16px;
+}
+
+.column {
+  flex: 0 0 280px;
+  min-height: 120px;
+  border: 1px solid #343434;
+  border-radius: 6px;
+  background: #242424;
+  transition:
+    border-color 120ms ease,
+    background 120ms ease;
+}
+
+.column.drag-over {
+  border-color: #8ab4f8;
+  background: #282d32;
+}
+
+.column-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 32px;
+  align-items: center;
+  min-height: 48px;
+  padding: 8px;
+}
+
+.column-title {
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 4px;
+  outline: none;
+  color: #ededed;
+  background: transparent;
+  font-weight: 600;
+}
+
+.column-title:focus,
+.card-title:focus,
+.card-description:focus,
+.new-label-name:focus {
+  background: #303030;
+  box-shadow: 0 0 0 1px #4b4b4b;
+}
+
+.icon-button,
+.delete-card {
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+  background: transparent;
+  color: #b0b0b0;
+  font-size: 20px;
+}
+
+.icon-button:hover,
+.delete-card:hover {
+  background: #343434;
+  color: #ffffff;
+}
+
+.card-list {
+  display: grid;
+  gap: 8px;
+  min-height: 8px;
+  padding: 0 8px;
+}
+
+.card {
+  position: relative;
+  display: grid;
+  gap: 7px;
+  border: 1px solid #3b3b3b;
+  border-radius: 5px;
+  background: #2a2a2a;
+  padding: 8px;
+}
+
+.card.dragging {
+  opacity: 0.45;
+}
+
+.card-title,
+.card-description {
+  width: 100%;
+  border-radius: 4px;
+  outline: none;
+  color: #ededed;
+  background: transparent;
+}
+
+.card-title {
+  height: 32px;
+  padding: 0 36px 0 8px;
+  font-weight: 600;
+}
+
+.card-description {
+  resize: vertical;
+  min-height: 52px;
+  padding: 6px 8px;
+  color: #c8c8c8;
+}
+
+.card-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.card-label {
+  min-height: 20px;
+  border-radius: 3px;
+  color: #101010;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 7px;
+}
+
+.card-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.label-button,
+.add-card,
+.add-column {
+  height: 32px;
+  border-radius: 4px;
+  background: transparent;
+  color: #bdbdbd;
+  text-align: left;
+  padding: 0 8px;
+}
+
+.label-button:hover,
+.add-card:hover,
+.add-column:hover {
+  background: #303030;
+  color: #ededed;
+}
+
+.delete-card {
+  width: 28px;
+  height: 28px;
+  font-size: 18px;
+}
+
+.label-menu {
+  position: absolute;
+  z-index: 20;
+  top: 76px;
+  left: 8px;
+  width: 264px;
+  border: 1px solid #4a4a4a;
+  border-radius: 6px;
+  background: #202020;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 45%);
+  padding: 8px;
+}
+
+.label-menu-title {
+  height: 28px;
+  color: #cfcfcf;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 4px;
+}
+
+.label-options {
+  display: grid;
+  gap: 3px;
+}
+
+.label-option {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  border-radius: 4px;
+  color: #ededed;
+  background: transparent;
+  text-align: left;
+  padding: 4px 6px;
+}
+
+.label-option:hover,
+.label-option.selected {
+  background: #303030;
+}
+
+.label-swatch {
+  width: 12px;
+  height: 24px;
+  border-radius: 2px;
+}
+
+.label-check {
+  color: #aebdff;
+  text-align: right;
+}
+
+.new-label-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px 46px;
+  gap: 6px;
+  margin-top: 8px;
+  border-top: 1px solid #343434;
+  padding-top: 8px;
+}
+
+.new-label-name,
+.new-label-color,
+.new-label-form button {
+  height: 34px;
+  border-radius: 4px;
+  color: #ededed;
+  background: #303030;
+}
+
+.new-label-name {
+  min-width: 0;
+  outline: none;
+  padding: 0 8px;
+}
+
+.new-label-color {
+  width: 36px;
+  padding: 4px;
+}
+
+.new-label-form button {
+  color: #ededed;
+}
+
+.add-card {
+  width: calc(100% - 16px);
+  margin: 8px;
+}
+
+.add-column {
+  flex: 0 0 280px;
+  height: 48px;
+  border: 1px dashed #484848;
+  background: #202020;
+  padding: 0 16px;
 }
