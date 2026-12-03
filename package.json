@@ -1,0 +1,49 @@
+{
+  "name": "netizen-kanban",
+  "version": "0.1.0",
+  "description": "A minimal Kanban project manager for Linux, built with Electron and TypeScript.",
+  "desktopName": "netizen-kanban",
+  "private": true,
+  "type": "module",
+  "main": "out/main/index.js",
+  "engines": {
+    "node": "24.21.0"
+  },
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "npm install && electron-vite build && electron-builder --linux AppImage",
+    "lint": "eslint . --max-warnings=0",
+    "format": "prettier --check \"**/*.{css,html,json,ts}\"",
+    "format:write": "prettier --write .",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.29",
+    "electron": "^37.2.6",
+    "electron-builder": "^26.0.12",
+    "electron-vite": "^3.1.0",
+    "eslint": "^9.30.1",
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.36.0"
+  },
+  "build": {
+    "appId": "io.netizen.kanban",
+    "directories": {
+      "output": "build"
+    },
+    "productName": "Netizen Kanban Board",
+    "files": [
+      "out/**",
+      "package.json"
+    ],
+    "linux": {
+      "syncDesktopName": true,
+      "target": [
+        "AppImage"
+      ],
+      "category": "Office",
+      "artifactName": "${productName}-${version}-${arch}.${ext}"
+    }
+  }
+}

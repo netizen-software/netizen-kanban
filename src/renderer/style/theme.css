@@ -1,0 +1,22 @@
+:root {
+  font-family: "Noto Sans", "DejaVu Sans", sans-serif;
+  color: #e6e6e6;
+  background: #171717;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  color: inherit;
+}
