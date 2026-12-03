@@ -130,7 +130,7 @@ function render(): void {
       <header class="topbar">
         <div class="identity">
           <span class="brand">NETIZEN KANBAN</span>
-          <span class="board-name">Project board</span>
+          <span class="board-name">Project Board</span>
         </div>
         <div class="toolbar" aria-label="Board commands">
           <button class="icon-button" id="reset-board" type="button" aria-label="Reset board" title="Reset board">
